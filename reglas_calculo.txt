@@ -1,0 +1,92 @@
+=====================================================================
+  REGLAS DEL SISTEMA - CALCULADORA DE HORAS EXTRAS
+=====================================================================
+
+1. TURNOS VÁLIDOS (igualdad estricta ===, sin búsqueda parcial)
+---------------------------------------------------------------------
+El sistema SOLO procesa filas cuyo texto en la Columna H sea EXACTAMENTE:
+
+  - "22:00 - 05:00( Sin Comida )"   -> Primer Turno
+  - "06:00 - 14:00( Sin Comida )"   -> Segundo Turno
+  - "14:00 - 21:30( Sin Comida )"   -> Tercer Turno
+
+Cualquier otro texto descarta la fila silenciosamente:
+  - "08:00 - 16:00( Sin Comida )"
+  - "09:00 - 18:00(60 mins)"
+  - Textos con espacios de más o de menos
+  - Celdas vacías
+
+2. EXTRACCIÓN DE DATOS
+---------------------------------------------------------------------
+  - Columna H (índice 7): Identificador del turno
+  - Columna I (índice 8): Hora de entrada
+  - Columna U (índice 20 / columna 21): Hora de salida
+  - Columnas A y B: se concatenan (B + A) como "Nombre Completo"
+  - Se omite la fila de encabezados
+  - Se descartan filas con H, I o U vacías/undefined
+
+3. PARSEO DE HORAS (sin zona horaria)
+---------------------------------------------------------------------
+Todas las horas se convierten a "minutos desde la medianoche" y se
+restan matemáticamente (NO se usa new Date() por el UTC):
+  - Fracción decimal de Excel (ej. 0.6875) -> 990 min (16:30)
+  - Texto "HH:MM" o "HH:MM:SS" (con o sin AM/PM)
+  - Objeto Date -> solo horas y minutos
+
+4. HORAS BASE (desde dónde cuentan las extras)
+---------------------------------------------------------------------
+  - Primer Turno  (22:00 a 05:00):  las extras inician a las 06:00
+  - Segundo Turno (06:00 a 14:00):  las extras inician a las 14:00
+  - Tercer Turno  (14:00 a 21:30):  las extras inician a las 22:00
+
+Turno 22:00-05:00: se suma UN DÍA (+1440 min) a la hora de salida
+para evitar resultados negativos al cruzar la medianoche.
+
+5. TABLA ESTRICTA DE REDONDEO DE MINUTOS
+---------------------------------------------------------------------
+  De 0 a 30 minutos    = 0
+  De 31 a 44 minutos   = 0.5
+  De 45 a 90 minutos   = 1
+  De 91 a 115 minutos  = 1.5
+  De 116 a 170 minutos = 2
+  De 171 en adelante   = 3
+
+El valor 2.5 NO existe en este negocio y nunca debe asignarse.
+
+6. REGLAS DE EXCLUSIÓN (filas descartadas)
+---------------------------------------------------------------------
+a) Sin hora de salida válida:
+   - Celda U vacía, undefined, "0", "0:00", "00:00" o texto no horario
+   -> Se ignoran por completo (no salen ni en excluidos).
+
+b) Turnos no válidos (diferentes a los 3 exactos):
+   -> Se ignoran silenciosamente.
+
+c) SEGUNDO TURNO: si la hora de salida es mayor a las 17:30
+   -> Se descarta (reloj biométrico con error).
+   Motivo mostrado: "Salida mayor a 17:30"
+
+d) PRIMER TURNO: si la hora de salida es mayor a las 09:30
+   -> Se descarta.
+   Motivo mostrado: "Salida mayor a 09:30"
+
+e) Horas no parseables en I o U:
+   -> Motivo mostrado: "Hora inválida"
+
+f) Registros que NO alcanzan el mínimo de horas extras (0 asignadas):
+   -> Se omiten completamente (no aparecen en ningún desglose).
+
+7. VALIDACIÓN MANUAL (opción disponible en la app)
+---------------------------------------------------------------------
+Cada fila descartada (excepto las de salida vacía) puede aceptarse
+manualmente con el botón "Aceptar" en la lista "No tomados en cuenta".
+Al aceptarla, previo mensaje de confirmación, el registro:
+  - Se recalcula con la tabla normal de redondeo
+  - Se mueve al desglose general de su turno
+  - Suma sus horas extras al total
+
+8. CÁLCULO DEL TOTAL
+---------------------------------------------------------------------
+El total general es la suma directa de todas las horas extras
+asignadas (ej. 1 + 2 + 0.5 + 3 = 6.5).
+=====================================================================
