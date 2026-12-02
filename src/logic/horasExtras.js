@@ -80,16 +80,17 @@ function minutosATexto(minutos) {
 }
 
 // ---------------------------------------------------------------------------
-// redondearHorasExtra: tabla ESTRICTA de rangos, sin solapamientos.
+// redondearHorasExtra: horas extra en BLOQUES DE 45 MINUTOS, sin tope.
+// SOLO HORAS CERRADAS: no se asignan medias horas (nunca .5).
+//   - Menos de 45 min extra        -> 0
+//   - A partir de 45 min en adelante -> la siguiente hora extra
+//   - Cada 45 minutos adicionales    -> suma otra hora extra
+//     (45 -> 1, 90 -> 2, 135 -> 3, 180 -> 4, ... sin límite máximo)
 // El valor 2.5 está estrictamente prohibido.
 // ---------------------------------------------------------------------------
 export function redondearHorasExtra(minutos) {
-  if (minutos <= 30) return 0;     // 0 - 30 min   -> 0
-  if (minutos <= 44) return 0.5;   // 31 - 44 min  -> 0.5
-  if (minutos <= 90) return 1;     // 45 - 90 min  -> 1
-  if (minutos <= 115) return 1.5;  // 91 - 115 min -> 1.5
-  if (minutos <= 170) return 2;    // 116 - 170    -> 2
-  return 3;                        // 171+ en adelante -> 3
+  if (minutos < 45) return 0;                    // menos de 45 min -> 0
+  return 1 + Math.floor((minutos - 45) / 45);    // cada 45 min suma otra hora extra
 }
 
 // Mapa de coincidencia EXACTA (===), sin búsqueda parcial.

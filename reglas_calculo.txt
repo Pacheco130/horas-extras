@@ -42,15 +42,19 @@ restan matemáticamente (NO se usa new Date() por el UTC):
 Turno 22:00-05:00: se suma UN DÍA (+1440 min) a la hora de salida
 para evitar resultados negativos al cruzar la medianoche.
 
-5. TABLA ESTRICTA DE REDONDEO DE MINUTOS
+5. HORAS EXTRAS EN BLOQUES DE 45 MINUTOS (SOLO HORAS CERRADAS)
 ---------------------------------------------------------------------
-  De 0 a 30 minutos    = 0
-  De 31 a 44 minutos   = 0.5
-  De 45 a 90 minutos   = 1
-  De 91 a 115 minutos  = 1.5
-  De 116 a 170 minutos = 2
-  De 171 en adelante   = 3
+  Menos de 45 minutos extra        = 0
+  De 45 a 89 minutos               = 1
+  De 90 a 134 minutos              = 2
+  De 135 a 179 minutos             = 3
+  Cada 45 minutos adicionales suman 1 hora extra más, sin tope máximo
+  (45 -> 1, 90 -> 2, 135 -> 3, 180 -> 4, ...).
 
+A partir de 45 minutos en cualquier hora pasa a contar la siguiente
+hora extra; si pasan 45 minutos después de la primera hora extra se
+suma la siguiente, y así sucesivamente.
+No se asignan medias horas: nunca hay ".5"; solo horas enteras cerradas.
 El valor 2.5 NO existe en este negocio y nunca debe asignarse.
 
 6. REGLAS DE EXCLUSIÓN (filas descartadas)
@@ -88,5 +92,5 @@ Al aceptarla, previo mensaje de confirmación, el registro:
 8. CÁLCULO DEL TOTAL
 ---------------------------------------------------------------------
 El total general es la suma directa de todas las horas extras
-asignadas (ej. 1 + 2 + 0.5 + 3 = 6.5).
+asignadas (ej. 1 + 2 + 3 = 6). Siempre son horas enteras cerradas.
 =====================================================================
